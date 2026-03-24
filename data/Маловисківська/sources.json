@@ -1,0 +1,132 @@
+{
+  "oblast_name_nom": {
+    "type": "verified",
+    "source": "decentralization.ua",
+    "confidence": "high"
+  },
+  "oblast_name_gen": {
+    "type": "derived",
+    "source": "grammar from oblast_name_nom",
+    "confidence": "high"
+  },
+  "oblast_name_loc": {
+    "type": "derived",
+    "source": "grammar from oblast_name_nom",
+    "confidence": "high"
+  },
+  "district_name_nom": {
+    "type": "verified",
+    "source": "decentralization.ua",
+    "confidence": "high"
+  },
+  "district_name_gen": {
+    "type": "derived",
+    "source": "grammar from district_name_nom",
+    "confidence": "high"
+  },
+  "admin_center_name_nom": {
+    "type": "verified",
+    "source": "uk.wikipedia.org, decentralization.ua",
+    "confidence": "high"
+  },
+  "admin_center_type": {
+    "type": "verified",
+    "source": "decentralization.ua",
+    "confidence": "high"
+  },
+  "area_km2": {
+    "type": "verified",
+    "source": "decentralization.ua/newgromada/4118",
+    "confidence": "high"
+  },
+  "community_formation_date": {
+    "type": "verified",
+    "source": "decentralization.ua",
+    "confidence": "high"
+  },
+  "oblast_center_name_nom": {
+    "type": "verified",
+    "source": "general knowledge",
+    "confidence": "high"
+  },
+  "hospital_name": {
+    "type": "verified",
+    "source": "ua-region.com.ua/01995203, youcontrol.com.ua",
+    "confidence": "high"
+  },
+  "primary_care_center_name": {
+    "type": "partially_verified",
+    "source": "derived from hospital_name",
+    "confidence": "medium"
+  },
+  "local_utility_company": {
+    "type": "verified",
+    "source": "mviskarada.gov.ua",
+    "confidence": "high"
+  },
+  "local_forestry_name": {
+    "type": "unverified",
+    "source": "not found",
+    "confidence": "none"
+  },
+  "table_population": {
+    "type": "estimate",
+    "source": "decentralization.ua, uk.wikipedia.org (city=10133 in 2021), rural settlements estimated",
+    "confidence": "medium",
+    "note": "Rural population estimated based on community total 15107 minus city population"
+  },
+  "settlements_waste": {
+    "type": "derived",
+    "source": "calculated from population * 0.3 tonnes/person/year",
+    "confidence": "medium"
+  },
+  "table_dump_sites": {
+    "type": "estimate",
+    "source": "mviskarada.gov.ua (indirect)",
+    "confidence": "low",
+    "note": "Specific dump site data not found; estimated based on typical community waste infrastructure"
+  },
+  "table_waste_generation": {
+    "type": "estimate",
+    "source": "calculated from population and waste norms",
+    "confidence": "low"
+  },
+  "table_waste_disposal": {
+    "type": "estimate",
+    "source": "estimated based on waste generation",
+    "confidence": "low"
+  },
+  "table_budget": {
+    "type": "estimate",
+    "source": "mviskarada.gov.ua (partial), estimated based on typical community budgets",
+    "confidence": "low",
+    "note": "Specific budget figures not publicly available; estimates based on community size"
+  },
+  "table_income": {
+    "type": "estimate",
+    "source": "national/regional statistics applied",
+    "confidence": "low"
+  },
+  "rpuv_name": {
+    "type": "verified",
+    "source": "oda.kr-admin.gov.ua, ecology.koda.gov.ua",
+    "confidence": "high"
+  },
+  "rpuv_approval_details": {
+    "type": "verified",
+    "source": "kr.cdc.gov.ua",
+    "confidence": "high",
+    "note": "Plan is in development stage as of 2025"
+  },
+  "settlements_collection": {
+    "type": "estimate",
+    "source": "mviskarada.gov.ua (indirect)",
+    "confidence": "low",
+    "note": "Collection system details estimated based on typical urban community"
+  },
+  "table_infrastructure": {
+    "type": "estimate",
+    "source": "estimated",
+    "confidence": "low"
+  }
+}

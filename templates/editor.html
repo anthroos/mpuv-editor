@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MPUV Editor</title>
+<style>
+:root {
+  --bg: #1a1a2e;
+  --bg-sidebar: #16213e;
+  --bg-card: #0f3460;
+  --bg-input: #1a1a3e;
+  --text: #e4e4e4;
+  --text-muted: #8892a4;
+  --text-dim: #5a6478;
+  --accent: #4fc3f7;
+  --accent-hover: #81d4fa;
+  --green: #66bb6a;
+  --yellow: #fdd835;
+  --red: #ef5350;
+  --grey: #546e7a;
+  --border: #2a3a5e;
+  --confidence-high: #66bb6a;
+  --confidence-medium: #fdd835;
+  --confidence-low: #ef5350;
+  --confidence-none: #546e7a;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  height: 100vh;
+  overflow: hidden;
+}
+.app {
+  display: flex;
+  height: 100vh;
+}
+
+/* Sidebar */
+.sidebar {
+  width: 320px;
+  min-width: 320px;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.sidebar-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.sidebar-header h1 {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 1px;
+}
+.sidebar-header .subtitle {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* Community selector */
+.community-section {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.community-section label {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+  display: block;
+}
+.community-select {
+  width: 100%;
+  padding: 8px 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.community-select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.community-stats {
+  display: flex;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 12px;
+}
+.stat-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.stat-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.stat-dot.green { background: var(--green); }
+.stat-dot.yellow { background: var(--yellow); }
+.stat-dot.grey { background: var(--grey); }
+
+/* Block list */
+.block-list-section {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 0;
+}
+.block-list-section::-webkit-scrollbar { width: 6px; }
+.block-list-section::-webkit-scrollbar-track { background: transparent; }
+.block-list-section::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+.section-divider {
+  padding: 10px 20px 4px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  font-weight: 600;
+}
+
+.block-item {
+  padding: 10px 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: background 0.15s;
+  border-left: 3px solid transparent;
+}
+.block-item:hover {
+  background: rgba(79, 195, 247, 0.08);
+}
+.block-item.active {
+  background: rgba(79, 195, 247, 0.12);
+  border-left-color: var(--accent);
+}
+.block-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.block-dot.filled { background: var(--green); }
+.block-dot.partial { background: var(--yellow); }
+.block-dot.empty { background: var(--grey); }
+.block-info {
+  flex: 1;
+  min-width: 0;
+}
+.block-name {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.block-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+.block-pct {
+  font-size: 11px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+/* Main area */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Main header */
+.main-header {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  min-height: 64px;
+}
+.main-title {
+  font-size: 18px;
+  font-weight: 600;
+}
+.main-title .section-num {
+  color: var(--accent);
+  margin-right: 8px;
+}
+.main-meta {
+  display: flex;
+  gap: 20px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.main-meta .chars-info { font-variant-numeric: tabular-nums; }
+
+/* Tabs */
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.tab {
+  padding: 10px 24px;
+  font-size: 13px;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.15s;
+}
+.tab:hover {
+  color: var(--text);
+}
+.tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+/* Content panels */
+.content-area {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+.panel {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  overflow-y: auto;
+  padding: 20px 24px;
+  display: none;
+}
+.panel.active { display: block; }
+.panel::-webkit-scrollbar { width: 8px; }
+.panel::-webkit-scrollbar-track { background: transparent; }
+.panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+/* Text editor */
+.editor-wrapper {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.editor-textarea {
+  flex: 1;
+  width: 100%;
+  min-height: 300px;
+  padding: 16px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.7;
+  resize: none;
+}
+.editor-textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.editor-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  flex-shrink: 0;
+}
+.editor-chars {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.btn-save {
+  padding: 8px 28px;
+  background: var(--accent);
+  color: #0a0a1e;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn-save:hover {
+  background: var(--accent-hover);
+}
+.btn-save:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.btn-save.saved {
+  background: var(--green);
+}
+
+/* Data fields */
+.data-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.data-table th {
+  text-align: left;
+  padding: 8px 12px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+}
+.data-table td {
+  padding: 8px 12px;
+  font-size: 13px;
+  border-bottom: 1px solid rgba(42, 58, 94, 0.5);
+  vertical-align: top;
+}
+.data-table tr:hover td {
+  background: rgba(79, 195, 247, 0.04);
+}
+.field-key {
+  color: var(--accent);
+  font-family: 'Cascadia Code', 'Fira Code', monospace;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.field-value {
+  max-width: 400px;
+  word-break: break-word;
+}
+.field-source {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.confidence-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.confidence-badge.high { background: rgba(102, 187, 106, 0.2); color: var(--confidence-high); }
+.confidence-badge.medium { background: rgba(253, 216, 53, 0.2); color: var(--confidence-medium); }
+.confidence-badge.low { background: rgba(239, 83, 80, 0.2); color: var(--confidence-low); }
+.confidence-badge.none { background: rgba(84, 110, 122, 0.2); color: var(--confidence-none); }
+
+/* Prompt panel */
+.prompt-box {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  color: var(--text-muted);
+}
+
+/* Table data section */
+.table-section {
+  margin-top: 24px;
+}
+.table-section h3 {
+  font-size: 14px;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.table-rendered {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px;
+  font-family: 'Cascadia Code', 'Fira Code', monospace;
+  font-size: 12px;
+  white-space: pre;
+  overflow-x: auto;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+
+/* Data tab sections */
+.data-section {
+  margin-bottom: 24px;
+}
+.data-section-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0 8px;
+  cursor: pointer;
+  user-select: none;
+}
+.data-section-header h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0;
+}
+.data-section-header .toggle-icon {
+  font-size: 12px;
+  color: var(--text-muted);
+  transition: transform 0.2s;
+}
+.data-section-header .toggle-icon.collapsed {
+  transform: rotate(-90deg);
+}
+.data-section-badge {
+  font-size: 11px;
+  padding: 2px 10px;
+  border-radius: 10px;
+  font-weight: 600;
+  margin-left: auto;
+}
+.data-section-badge.warning {
+  background: rgba(239, 83, 80, 0.15);
+  color: var(--red);
+}
+.data-section-badge.success {
+  background: rgba(102, 187, 106, 0.15);
+  color: var(--green);
+}
+.data-section-badge.info {
+  background: rgba(79, 195, 247, 0.15);
+  color: var(--accent);
+}
+
+/* Missing field row */
+.missing-field-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: rgba(239, 83, 80, 0.06);
+  border: 1px solid rgba(239, 83, 80, 0.2);
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+.missing-field-row .field-key {
+  min-width: 180px;
+  flex-shrink: 0;
+}
+.missing-field-input {
+  flex: 1;
+  padding: 6px 10px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 13px;
+}
+.missing-field-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.btn-field-save {
+  padding: 5px 14px;
+  background: var(--accent);
+  color: #0a0a1e;
+  border: none;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.btn-field-save:hover { background: var(--accent-hover); }
+.btn-field-save.saved { background: var(--green); }
+
+/* Editable field row in block data */
+.block-field-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(42, 58, 94, 0.5);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.block-field-row:hover {
+  background: rgba(79, 195, 247, 0.04);
+}
+.block-field-row .field-key {
+  min-width: 180px;
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+.block-field-row .field-value {
+  flex: 1;
+  word-break: break-word;
+  font-size: 13px;
+}
+.block-field-row .field-meta {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-shrink: 0;
+}
+.inline-edit-wrap {
+  flex: 1;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.inline-edit-wrap input {
+  flex: 1;
+  padding: 5px 10px;
+  background: var(--bg-input);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 13px;
+}
+.inline-edit-wrap input:focus { outline: none; }
+
+/* All fields table — empty row highlight */
+.data-table tr.empty-row td {
+  background: rgba(253, 216, 53, 0.06);
+}
+.data-table tr.empty-row .field-value {
+  color: var(--yellow);
+  font-style: italic;
+}
+
+/* Sidebar missing data warning */
+.block-warning {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: rgba(239, 83, 80, 0.2);
+  color: var(--red);
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-weight: 700;
+}
+
+/* Empty state */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--text-dim);
+  gap: 12px;
+}
+.empty-state .icon {
+  font-size: 48px;
+  opacity: 0.3;
+}
+.empty-state p {
+  font-size: 14px;
+}
+
+/* Notification toast */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  z-index: 1000;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: all 0.3s;
+  pointer-events: none;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+.toast.success { background: var(--green); color: #0a0a1e; }
+.toast.error { background: var(--red); color: #fff; }
+
+/* Loading */
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  color: var(--text-muted);
+}
+
+/* View mode toggle */
+.view-toggle {
+  display: flex;
+  gap: 2px;
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 3px;
+  margin-top: 10px;
+}
+.view-btn {
+  flex: 1;
+  padding: 6px 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.view-btn:hover { color: var(--text); }
+.view-btn.active {
+  background: var(--bg-card);
+  color: var(--accent);
+}
+
+/* Document view */
+.doc-view {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 32px 24px 80px;
+}
+.doc-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent);
+  text-align: center;
+  margin-bottom: 8px;
+}
+.doc-subtitle {
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: center;
+  margin-bottom: 40px;
+}
+.doc-section-heading {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 36px 0 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.doc-subsection {
+  margin-bottom: 28px;
+  position: relative;
+}
+.doc-subsection-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.doc-subsection-num {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.doc-subsection-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.doc-subsection-badge {
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  margin-left: auto;
+}
+.doc-subsection-badge.filled { background: rgba(102,187,106,0.15); color: var(--green); }
+.doc-subsection-badge.partial { background: rgba(253,216,53,0.15); color: var(--yellow); }
+.doc-subsection-badge.empty { background: rgba(84,110,122,0.2); color: var(--grey); }
+.doc-text {
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--text);
+  white-space: pre-wrap;
+  cursor: pointer;
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  transition: all 0.15s;
+  min-height: 48px;
+}
+.doc-text:hover {
+  border-color: var(--border);
+  background: rgba(79,195,247,0.03);
+}
+.doc-text.empty-text {
+  color: var(--text-dim);
+  font-style: italic;
+}
+.doc-edit-wrap {
+  position: relative;
+}
+.doc-edit-textarea {
+  width: 100%;
+  min-height: 200px;
+  padding: 12px 16px;
+  background: var(--bg-input);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.8;
+  resize: vertical;
+}
+.doc-edit-textarea:focus { outline: none; }
+.doc-edit-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+}
+.doc-edit-chars {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.doc-edit-actions {
+  display: flex;
+  gap: 8px;
+}
+.btn-doc-save {
+  padding: 6px 20px;
+  background: var(--accent);
+  color: #0a0a1e;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-doc-save:hover { background: var(--accent-hover); }
+.btn-doc-cancel {
+  padding: 6px 16px;
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.btn-doc-cancel:hover { color: var(--text); border-color: var(--text-muted); }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <h1>MPUV Editor</h1>
+      <div class="subtitle">Редактор текстових блокiв МПУВ</div>
+    </div>
+
+    <div class="community-section">
+      <label>Громада</label>
+      <select class="community-select" id="communitySelect">
+        <option value="">Завантаження...</option>
+      </select>
+      <div class="community-stats" id="communityStats" style="display:none;">
+        <div class="stat-item"><div class="stat-dot green"></div><span id="statFilled">0</span></div>
+        <div class="stat-item"><div class="stat-dot yellow"></div><span id="statPartial">0</span></div>
+        <div class="stat-item"><div class="stat-dot grey"></div><span id="statEmpty">0</span></div>
+      </div>
+      <div class="view-toggle" id="viewToggle" style="display:none;">
+        <button class="view-btn active" data-view="blocks">Блоки</button>
+        <button class="view-btn" data-view="document">Документ</button>
+      </div>
+    </div>
+
+    <div class="block-list-section" id="blockList">
+      <div class="empty-state" style="padding-top:60px;">
+        <p>Оберiть громаду</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main area -->
+  <div class="main">
+    <div class="main-header" id="mainHeader">
+      <div class="main-title" id="mainTitle">
+        <span style="color:var(--text-dim)">Оберiть блок для редагування</span>
+      </div>
+      <div class="main-meta" id="mainMeta"></div>
+    </div>
+
+    <div class="tabs" id="tabsBar" style="display:none;">
+      <div class="tab active" data-tab="text">Текст</div>
+      <div class="tab" data-tab="data">Данi</div>
+      <div class="tab" data-tab="prompt">Промпт</div>
+    </div>
+
+    <div class="content-area">
+      <!-- Empty state -->
+      <div class="panel active" id="panelEmpty">
+        <div class="empty-state">
+          <div class="icon">&#9998;</div>
+          <p>Оберiть блок зi списку злiва</p>
+        </div>
+      </div>
+
+      <!-- Text editor panel -->
+      <div class="panel" id="panelText">
+        <div class="editor-wrapper">
+          <textarea class="editor-textarea" id="editorTextarea" placeholder="Текст блоку..."></textarea>
+          <div class="editor-footer">
+            <div class="editor-chars">
+              <span id="editorChars">0</span> / <span id="editorExpected">0</span> символiв
+              (<span id="editorPct">0</span>%)
+            </div>
+            <button class="btn-save" id="btnSave" disabled>Зберегти</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Data fields panel -->
+      <div class="panel" id="panelData">
+        <!-- Section 1: Missing fields -->
+        <div class="data-section" id="dataSectionMissing"></div>
+        <!-- Section 2: Block data (filled prompt fields) -->
+        <div class="data-section" id="dataSectionBlock"></div>
+        <!-- Section 3: All community fields (collapsible) -->
+        <div class="data-section" id="dataSectionAll">
+          <div class="data-section-header" onclick="window._toggleAllFields()">
+            <span class="toggle-icon" id="allFieldsToggle">▼</span>
+            <h3>Всі поля громади</h3>
+            <span class="data-section-badge info" id="allFieldsBadge"></span>
+          </div>
+          <div id="allFieldsContent">
+            <table class="data-table" id="dataTable">
+              <thead>
+                <tr>
+                  <th>Поле</th>
+                  <th>Значення</th>
+                  <th>Джерело</th>
+                  <th>Впевненiсть</th>
+                </tr>
+              </thead>
+              <tbody id="dataTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div id="tableDataSection"></div>
+      </div>
+
+      <!-- Prompt panel -->
+      <div class="panel" id="panelPrompt">
+        <div class="prompt-box" id="promptBox">Промпт не завантажено</div>
+      </div>
+
+      <!-- Document view panel -->
+      <div class="panel" id="panelDocument">
+        <div class="doc-view" id="docView">
+          <div class="loading">Завантаження документу...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  // State
+  let currentCommunity = null;
+  let currentBlock = null;
+  let blocksFillData = [];
+  let blockDetail = null;
+  let originalText = '';
+  let dirty = false;
+
+  // DOM refs
+  const communitySelect = document.getElementById('communitySelect');
+  const communityStats = document.getElementById('communityStats');
+  const statFilled = document.getElementById('statFilled');
+  const statPartial = document.getElementById('statPartial');
+  const statEmpty = document.getElementById('statEmpty');
+  const blockList = document.getElementById('blockList');
+  const mainTitle = document.getElementById('mainTitle');
+  const mainMeta = document.getElementById('mainMeta');
+  const tabsBar = document.getElementById('tabsBar');
+  const editorTextarea = document.getElementById('editorTextarea');
+  const editorChars = document.getElementById('editorChars');
+  const editorExpected = document.getElementById('editorExpected');
+  const editorPct = document.getElementById('editorPct');
+  const btnSave = document.getElementById('btnSave');
+  const dataTableBody = document.getElementById('dataTableBody');
+  const tableDataSection = document.getElementById('tableDataSection');
+  const promptBox = document.getElementById('promptBox');
+  const toast = document.getElementById('toast');
+
+  const panels = {
+    empty: document.getElementById('panelEmpty'),
+    text: document.getElementById('panelText'),
+    data: document.getElementById('panelData'),
+    prompt: document.getElementById('panelPrompt'),
+    document: document.getElementById('panelDocument'),
+  };
+  const docView = document.getElementById('docView');
+  const viewToggle = document.getElementById('viewToggle');
+  let currentView = 'blocks'; // 'blocks' | 'document'
+  let docEditingBlock = null; // block_id currently being edited inline
+
+  // Section labels for grouping blocks
+  const sectionGroups = {
+    's1': 'Роздiл 1 -- Характеристика громади',
+    's2': 'Роздiл 2 -- Поточний стан',
+    's3': 'Роздiл 3 -- Планування',
+  };
+
+  // --- API helpers ---
+  async function apiFetch(url) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }
+
+  async function apiPost(url, body) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }
+
+  // --- Toast ---
+  function showToast(msg, type) {
+    toast.textContent = msg;
+    toast.className = 'toast ' + type + ' show';
+    setTimeout(() => { toast.classList.remove('show'); }, 2500);
+  }
+
+  // --- Tabs ---
+  tabsBar.addEventListener('click', function(e) {
+    const tab = e.target.closest('.tab');
+    if (!tab) return;
+    const tabName = tab.dataset.tab;
+    tabsBar.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    Object.keys(panels).forEach(k => panels[k].classList.remove('active'));
+    if (panels[tabName]) panels[tabName].classList.add('active');
+  });
+
+  function showPanel(name) {
+    Object.keys(panels).forEach(k => panels[k].classList.remove('active'));
+    if (panels[name]) panels[name].classList.add('active');
+    if (name !== 'empty') {
+      tabsBar.style.display = 'flex';
+      tabsBar.querySelectorAll('.tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.tab === name);
+      });
+    } else {
+      tabsBar.style.display = 'none';
+    }
+  }
+
+  // --- Communities ---
+  async function loadCommunities() {
+    try {
+      const data = await apiFetch('/api/communities');
+      communitySelect.innerHTML = '<option value="">-- Оберiть громаду --</option>';
+      data.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = c.name;
+        communitySelect.appendChild(opt);
+      });
+      // Auto-select if only one
+      if (data.length === 1) {
+        communitySelect.value = data[0].id;
+        selectCommunity(data[0].id);
+      }
+    } catch (err) {
+      console.error('Failed to load communities:', err);
+      communitySelect.innerHTML = '<option value="">Помилка завантаження</option>';
+    }
+  }
+
+  communitySelect.addEventListener('change', function() {
+    selectCommunity(this.value);
+  });
+
+  async function selectCommunity(communityId) {
+    if (!communityId) {
+      currentCommunity = null;
+      currentBlock = null;
+      blocksFillData = [];
+      blockList.innerHTML = '<div class="empty-state" style="padding-top:60px;"><p>Оберiть громаду</p></div>';
+      communityStats.style.display = 'none';
+      mainTitle.innerHTML = '<span style="color:var(--text-dim)">Оберiть блок для редагування</span>';
+      mainMeta.innerHTML = '';
+      showPanel('empty');
+      return;
+    }
+
+    currentCommunity = communityId;
+    currentBlock = null;
+    blockList.innerHTML = '<div class="loading">Завантаження...</div>';
+
+    try {
+      const data = await apiFetch('/api/fill/' + encodeURIComponent(communityId));
+      blocksFillData = data.blocks;
+
+      // Stats
+      statFilled.textContent = data.summary.filled;
+      statPartial.textContent = data.summary.partial;
+      statEmpty.textContent = data.summary.empty;
+      communityStats.style.display = 'flex';
+      viewToggle.style.display = 'flex';
+
+      // Render block list
+      renderBlockList(data.blocks);
+
+      // Reset main
+      mainTitle.innerHTML = '<span style="color:var(--text-dim)">Оберiть блок для редагування</span>';
+      mainMeta.innerHTML = '';
+      showPanel('empty');
+    } catch (err) {
+      console.error('Failed to load fill data:', err);
+      blockList.innerHTML = '<div class="empty-state" style="padding-top:60px;"><p>Помилка завантаження</p></div>';
+    }
+  }
+
+  function renderBlockList(blocks) {
+    blockList.innerHTML = '';
+    let lastSection = '';
+
+    blocks.forEach(b => {
+      const sectionPrefix = b.id.split('_')[0];
+      if (sectionPrefix !== lastSection) {
+        lastSection = sectionPrefix;
+        const div = document.createElement('div');
+        div.className = 'section-divider';
+        div.textContent = sectionGroups[sectionPrefix] || sectionPrefix;
+        blockList.appendChild(div);
+      }
+
+      const item = document.createElement('div');
+      item.className = 'block-item';
+      item.dataset.blockId = b.id;
+
+      const dot = document.createElement('div');
+      dot.className = 'block-dot ' + b.status;
+
+      const info = document.createElement('div');
+      info.className = 'block-info';
+
+      const name = document.createElement('div');
+      name.className = 'block-name';
+      name.textContent = b.section + ' ' + b.name;
+
+      const meta = document.createElement('div');
+      meta.className = 'block-meta';
+      if (b.actual_chars > 0) {
+        meta.textContent = b.actual_chars + ' / ' + b.expected_chars + ' символiв';
+      } else {
+        meta.textContent = 'порожнiй';
+      }
+
+      info.appendChild(name);
+      info.appendChild(meta);
+
+      const pct = document.createElement('div');
+      pct.className = 'block-pct';
+      pct.textContent = b.actual_chars > 0 ? (b.pct + '%') : '';
+
+      item.appendChild(dot);
+      item.appendChild(info);
+
+      // Warning icon if block has missing data fields
+      if (b.missing_data && b.missing_data > 0) {
+        const warn = document.createElement('div');
+        warn.className = 'block-warning';
+        warn.textContent = b.missing_data;
+        warn.title = b.missing_data + ' порожніх полів даних';
+        item.appendChild(warn);
+      }
+
+      item.appendChild(pct);
+
+      item.addEventListener('click', () => selectBlock(b.id));
+      blockList.appendChild(item);
+    });
+  }
+
+  // --- Block detail ---
+  async function selectBlock(blockId) {
+    if (!currentCommunity) return;
+
+    // Check unsaved changes
+    if (dirty && currentBlock) {
+      if (!confirm('Є незбережені зміни. Відкинути?')) return;
+    }
+
+    currentBlock = blockId;
+    dirty = false;
+
+    // Highlight in sidebar
+    blockList.querySelectorAll('.block-item').forEach(item => {
+      item.classList.toggle('active', item.dataset.blockId === blockId);
+    });
+
+    try {
+      blockDetail = await apiFetch('/api/block/' + encodeURIComponent(currentCommunity) + '/' + encodeURIComponent(blockId));
+      renderBlockDetail(blockDetail);
+      showPanel('text');
+    } catch (err) {
+      console.error('Failed to load block:', err);
+      showToast('Помилка завантаження блоку', 'error');
+    }
+  }
+
+  function renderBlockDetail(detail) {
+    // Header
+    mainTitle.innerHTML = '<span class="section-num">' + escapeHtml(detail.section) + '</span>' + escapeHtml(detail.name);
+    mainMeta.innerHTML =
+      '<span class="chars-info">' + detail.actual_chars + ' / ' + detail.expected_chars + ' символiв (' + detail.pct + '%)</span>';
+
+    // Text editor
+    editorTextarea.value = detail.text;
+    originalText = detail.text;
+    editorExpected.textContent = detail.expected_chars;
+    updateEditorChars();
+    btnSave.disabled = true;
+    btnSave.classList.remove('saved');
+    btnSave.textContent = 'Зберегти';
+
+    // Data fields
+    renderDataFields(detail.data_fields, detail.table_fields);
+
+    // Prompt
+    promptBox.textContent = detail.prompt || '(промпт вiдсутнiй)';
+  }
+
+  const dataSectionMissing = document.getElementById('dataSectionMissing');
+  const dataSectionBlock = document.getElementById('dataSectionBlock');
+  let allFieldsCollapsed = true;
+  document.getElementById('allFieldsContent').style.display = 'none';
+  document.getElementById('allFieldsToggle').classList.add('collapsed');
+
+  window._toggleAllFields = function() {
+    allFieldsCollapsed = !allFieldsCollapsed;
+    document.getElementById('allFieldsContent').style.display = allFieldsCollapsed ? 'none' : 'block';
+    const icon = document.getElementById('allFieldsToggle');
+    icon.classList.toggle('collapsed', allFieldsCollapsed);
+  };
+
+  function renderDataFields(fields, tableFields) {
+    if (!blockDetail) return;
+
+    const missingFields = blockDetail.missing_fields || [];
+    const allEmptyFields = blockDetail.all_empty_fields || [];
+    const promptVars = blockDetail.prompt_variables || [];
+
+    // --- Section 1: Missing fields (used in prompt, but empty) ---
+    if (missingFields.length > 0) {
+      let html = '<div class="data-section-header">';
+      html += '<h3 style="color:var(--red)">⚠ Відсутні поля</h3>';
+      html += '<span class="data-section-badge warning">' + missingFields.length + ' порожніх</span>';
+      html += '</div>';
+      missingFields.forEach(f => {
+        html += '<div class="missing-field-row">';
+        html += '<span class="field-key">' + escapeHtml(f.key) + '</span>';
+        html += '<input class="missing-field-input" id="missing-input-' + f.key + '" placeholder="Введіть значення...">';
+        html += '<button class="btn-field-save" onclick="window._saveField(\'' + escapeHtml(f.key) + '\', \'missing-input-' + f.key + '\', this)">Зберегти</button>';
+        html += '</div>';
+      });
+      dataSectionMissing.innerHTML = html;
+    } else {
+      dataSectionMissing.innerHTML =
+        '<div class="data-section-header">' +
+        '<h3 style="color:var(--green)">✓ Дані блоку</h3>' +
+        '<span class="data-section-badge success">Всі поля заповнені</span>' +
+        '</div>';
+    }
+
+    // --- Section 2: Block data (filled prompt fields) ---
+    const blockFields = fields.filter(f => promptVars.includes(f.key));
+    if (blockFields.length > 0) {
+      let html = '<div class="data-section-header">';
+      html += '<h3>Дані блоку</h3>';
+      html += '<span class="data-section-badge info">' + blockFields.length + ' полів</span>';
+      html += '</div>';
+      blockFields.forEach(f => {
+        html += '<div class="block-field-row" id="bfield-' + f.key + '" onclick="window._editBlockField(\'' + escapeHtml(f.key) + '\', this)">';
+        html += '<span class="field-key">' + escapeHtml(f.key) + '</span>';
+        html += '<span class="field-value">' + escapeHtml(f.value) + '</span>';
+        html += '<span class="field-meta">';
+        if (f.source) html += '<span class="field-source">' + escapeHtml(f.source) + '</span>';
+        if (f.confidence) html += confidenceBadge(f.confidence);
+        html += '</span>';
+        html += '</div>';
+      });
+      dataSectionBlock.innerHTML = html;
+    } else if (promptVars.length > 0) {
+      dataSectionBlock.innerHTML = '';
+    } else {
+      dataSectionBlock.innerHTML = '';
+    }
+
+    // --- Section 3: All community fields ---
+    const totalFields = fields.length + allEmptyFields.length;
+    document.getElementById('allFieldsBadge').textContent = totalFields + ' полів, ' + allEmptyFields.length + ' порожніх';
+
+    dataTableBody.innerHTML = '';
+    // Combine filled + empty, sort alphabetically
+    const allRows = [];
+    fields.forEach(f => {
+      if (!f.key.endsWith('_rendered')) {
+        allRows.push({...f, isEmpty: false});
+      }
+    });
+    allEmptyFields.forEach(f => {
+      allRows.push({...f, isEmpty: true});
+    });
+    allRows.sort((a, b) => a.key.localeCompare(b.key));
+
+    allRows.forEach(f => {
+      const tr = document.createElement('tr');
+      if (f.isEmpty) tr.className = 'empty-row';
+      const valueDisplay = f.isEmpty ? '(порожнє)' : f.value;
+      tr.innerHTML =
+        '<td class="field-key">' + escapeHtml(f.key) + '</td>' +
+        '<td class="field-value" id="allval-' + f.key + '" onclick="window._editAllField(\'' + escapeHtml(f.key) + '\', this)" style="cursor:pointer">' + escapeHtml(valueDisplay) + '</td>' +
+        '<td class="field-source">' + escapeHtml(f.source || '') + '</td>' +
+        '<td>' + confidenceBadge(f.confidence) + '</td>';
+      dataTableBody.appendChild(tr);
+    });
+
+    // Table rendered sections
+    tableDataSection.innerHTML = '';
+    if (tableFields && tableFields.length > 0) {
+      tableFields.forEach(tf => {
+        const section = document.createElement('div');
+        section.className = 'table-section';
+
+        const title = document.createElement('h3');
+        const keyLabel = tf.key.replace('_rendered', '');
+        title.textContent = keyLabel;
+        if (tf.confidence) {
+          title.innerHTML += ' ' + confidenceBadge(tf.confidence);
+        }
+        section.appendChild(title);
+
+        if (tf.source) {
+          const src = document.createElement('div');
+          src.style.cssText = 'font-size:12px;color:var(--text-muted);margin-bottom:6px;';
+          src.textContent = 'Джерело: ' + tf.source;
+          section.appendChild(src);
+        }
+
+        const pre = document.createElement('div');
+        pre.className = 'table-rendered';
+        pre.textContent = tf.value;
+        section.appendChild(pre);
+
+        tableDataSection.appendChild(section);
+      });
+    }
+  }
+
+  // Save a data field to complete.json
+  window._saveField = async function(key, inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (!input || !currentCommunity) return;
+    const value = input.value.trim();
+    if (!value) { showToast('Введіть значення', 'error'); return; }
+
+    btn.textContent = '...';
+    try {
+      const body = {};
+      body[key] = value;
+      await apiPost('/api/data/' + encodeURIComponent(currentCommunity), body);
+      btn.classList.add('saved');
+      btn.textContent = '✓';
+      showToast('Поле ' + key + ' збережено', 'success');
+      // Reload block detail to refresh all sections
+      setTimeout(() => selectBlock(currentBlock), 600);
+    } catch (err) {
+      btn.textContent = 'Зберегти';
+      showToast('Помилка збереження', 'error');
+    }
+  };
+
+  // Inline edit for block data fields
+  window._editBlockField = function(key, row) {
+    if (row.querySelector('.inline-edit-wrap')) return;
+    const valueSpan = row.querySelector('.field-value');
+    const currentVal = valueSpan.textContent;
+    const wrap = document.createElement('div');
+    wrap.className = 'inline-edit-wrap';
+    wrap.innerHTML =
+      '<input value="' + escapeHtml(currentVal) + '" onclick="event.stopPropagation()">' +
+      '<button class="btn-field-save" onclick="event.stopPropagation(); window._saveInlineField(\'' + escapeHtml(key) + '\', this)">Зберегти</button>' +
+      '<button class="btn-doc-cancel" onclick="event.stopPropagation(); window._cancelInline(this)" style="padding:5px 10px;font-size:12px">✕</button>';
+    valueSpan.replaceWith(wrap);
+    wrap.querySelector('input').focus();
+    row.onclick = null;
+  };
+
+  window._saveInlineField = async function(key, btn) {
+    const input = btn.parentElement.querySelector('input');
+    if (!input || !currentCommunity) return;
+    const value = input.value.trim();
+    btn.textContent = '...';
+    try {
+      const body = {};
+      body[key] = value;
+      await apiPost('/api/data/' + encodeURIComponent(currentCommunity), body);
+      showToast('Поле ' + key + ' збережено', 'success');
+      setTimeout(() => selectBlock(currentBlock), 400);
+    } catch (err) {
+      showToast('Помилка збереження', 'error');
+      btn.textContent = 'Зберегти';
+    }
+  };
+
+  window._cancelInline = function(btn) {
+    // Reload the block to restore original rendering
+    if (currentBlock) selectBlock(currentBlock);
+  };
+
+  // Edit field in "all fields" table
+  window._editAllField = function(key, td) {
+    if (td.querySelector('input')) return;
+    const currentVal = td.textContent === '(порожнє)' ? '' : td.textContent;
+    td.innerHTML =
+      '<div class="inline-edit-wrap">' +
+      '<input value="' + escapeHtml(currentVal) + '">' +
+      '<button class="btn-field-save" onclick="event.stopPropagation(); window._saveAllField(\'' + escapeHtml(key) + '\', this)">Зберегти</button>' +
+      '</div>';
+    td.querySelector('input').focus();
+    td.onclick = null;
+  };
+
+  window._saveAllField = async function(key, btn) {
+    const input = btn.parentElement.querySelector('input');
+    if (!input || !currentCommunity) return;
+    const value = input.value.trim();
+    btn.textContent = '...';
+    try {
+      const body = {};
+      body[key] = value;
+      await apiPost('/api/data/' + encodeURIComponent(currentCommunity), body);
+      showToast('Поле ' + key + ' збережено', 'success');
+      setTimeout(() => selectBlock(currentBlock), 400);
+    } catch (err) {
+      showToast('Помилка збереження', 'error');
+      btn.textContent = 'Зберегти';
+    }
+  };
+
+  function confidenceBadge(conf) {
+    if (!conf) return '';
+    const cls = ({'high':'high','medium':'medium','low':'low','none':'none'})[conf] || 'none';
+    const labels = {'high':'висока','medium':'середня','low':'низька','none':'вiдсутня'};
+    return '<span class="confidence-badge ' + cls + '">' + (labels[conf] || conf) + '</span>';
+  }
+
+  // --- Editor ---
+  editorTextarea.addEventListener('input', function() {
+    updateEditorChars();
+    dirty = (editorTextarea.value !== originalText);
+    btnSave.disabled = !dirty;
+    btnSave.classList.remove('saved');
+    btnSave.textContent = 'Зберегти';
+  });
+
+  function updateEditorChars() {
+    const chars = editorTextarea.value.length;
+    editorChars.textContent = chars;
+    const expected = blockDetail ? blockDetail.expected_chars : 0;
+    const pct = expected > 0 ? Math.round(chars / expected * 100) : 0;
+    editorPct.textContent = pct;
+  }
+
+  // Ctrl+S / Cmd+S
+  document.addEventListener('keydown', function(e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+      e.preventDefault();
+      if (!btnSave.disabled) saveBlock();
+    }
+  });
+
+  btnSave.addEventListener('click', saveBlock);
+
+  async function saveBlock() {
+    if (!currentCommunity || !currentBlock) return;
+    btnSave.disabled = true;
+    btnSave.textContent = 'Збереження...';
+
+    try {
+      const result = await apiPost(
+        '/api/block/' + encodeURIComponent(currentCommunity) + '/' + encodeURIComponent(currentBlock),
+        { text: editorTextarea.value }
+      );
+
+      originalText = editorTextarea.value;
+      dirty = false;
+      btnSave.classList.add('saved');
+      btnSave.textContent = 'Збережено';
+      showToast('Блок збережено (' + result.actual_chars + ' символiв)', 'success');
+
+      // Update sidebar status for this block
+      updateSidebarBlock(currentBlock, result);
+
+      // Update header meta
+      mainMeta.innerHTML =
+        '<span class="chars-info">' + result.actual_chars + ' / ' + result.expected_chars + ' символiв (' + result.pct + '%)</span>';
+
+    } catch (err) {
+      console.error('Failed to save block:', err);
+      btnSave.disabled = false;
+      btnSave.textContent = 'Зберегти';
+      showToast('Помилка збереження', 'error');
+    }
+  }
+
+  function updateSidebarBlock(blockId, result) {
+    const item = blockList.querySelector('[data-block-id="' + blockId + '"]');
+    if (!item) return;
+
+    const dot = item.querySelector('.block-dot');
+    dot.className = 'block-dot ' + result.status;
+
+    const meta = item.querySelector('.block-meta');
+    meta.textContent = result.actual_chars + ' / ' + result.expected_chars + ' символiв';
+
+    const pct = item.querySelector('.block-pct');
+    pct.textContent = result.pct + '%';
+
+    // Update stats
+    refreshStats();
+  }
+
+  async function refreshStats() {
+    if (!currentCommunity) return;
+    try {
+      const data = await apiFetch('/api/fill/' + encodeURIComponent(currentCommunity));
+      statFilled.textContent = data.summary.filled;
+      statPartial.textContent = data.summary.partial;
+      statEmpty.textContent = data.summary.empty;
+    } catch (err) {}
+  }
+
+  // --- View toggle ---
+  viewToggle.addEventListener('click', function(e) {
+    const btn = e.target.closest('.view-btn');
+    if (!btn) return;
+    const view = btn.dataset.view;
+    if (view === currentView) return;
+
+    currentView = view;
+    viewToggle.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+
+    if (view === 'document') {
+      loadDocumentView();
+      tabsBar.style.display = 'none';
+      mainTitle.innerHTML = '<span style="color:var(--accent)">Повний документ</span>';
+      mainMeta.innerHTML = '';
+    } else {
+      // Back to blocks mode
+      if (currentBlock) {
+        selectBlock(currentBlock);
+      } else {
+        showPanel('empty');
+        mainTitle.innerHTML = '<span style="color:var(--text-dim)">Оберiть блок для редагування</span>';
+        mainMeta.innerHTML = '';
+      }
+    }
+  });
+
+  // --- Document view ---
+  async function loadDocumentView() {
+    if (!currentCommunity) return;
+    showPanel('document');
+    docView.innerHTML = '<div class="loading">Завантаження документу...</div>';
+
+    try {
+      const data = await apiFetch('/api/document/' + encodeURIComponent(currentCommunity));
+      renderDocumentView(data);
+    } catch (err) {
+      console.error('Failed to load document:', err);
+      docView.innerHTML = '<div class="loading">Помилка завантаження</div>';
+    }
+  }
+
+  function renderDocumentView(data) {
+    let html = '';
+    html += '<div class="doc-title">' + escapeHtml(data.community_name) + '</div>';
+    html += '<div class="doc-subtitle">Місцевий план управління відходами &middot; ' +
+            data.total_chars.toLocaleString() + ' символів</div>';
+
+    data.sections.forEach(section => {
+      if (section.type === 'intro') {
+        html += '<div class="doc-section-heading">ВСТУП</div>';
+        html += '<div class="doc-subsection">';
+        html += '<div class="doc-text' + (section.text ? '' : ' empty-text') + '">' +
+                (section.text ? escapeHtml(section.text) : 'Вступ не написано') + '</div>';
+        html += '</div>';
+      } else if (section.type === 'section') {
+        html += '<div class="doc-section-heading">' + escapeHtml(section.title) + '</div>';
+
+        section.subsections.forEach(sub => {
+          const statusLabel = {filled: 'готово', partial: 'частково', empty: 'порожньо'};
+          html += '<div class="doc-subsection" data-block-id="' + sub.block_id + '">';
+          html += '<div class="doc-subsection-header">';
+          html += '<span class="doc-subsection-num">' + sub.section + '</span>';
+          html += '<span class="doc-subsection-title">' + escapeHtml(sub.title) + '</span>';
+          html += '<span class="doc-subsection-badge ' + sub.status + '">' +
+                  sub.chars.toLocaleString() + ' зн. &middot; ' + (statusLabel[sub.status] || '') + '</span>';
+          html += '</div>';
+
+          html += '<div class="doc-text-container" id="doc-block-' + sub.block_id + '">';
+          html += '<div class="doc-text' + (sub.text ? '' : ' empty-text') + '" ' +
+                  'onclick="window._editDocBlock(\'' + sub.block_id + '\')">' +
+                  (sub.text ? escapeHtml(sub.text) : 'Натисніть щоб додати текст...') + '</div>';
+          html += '</div>';
+
+          html += '</div>';
+        });
+      }
+    });
+
+    docView.innerHTML = html;
+  }
+
+  // Inline editing in document view
+  window._editDocBlock = function(blockId) {
+    if (docEditingBlock === blockId) return;
+
+    // Close any open editor first
+    if (docEditingBlock) {
+      _cancelDocEdit();
+    }
+
+    docEditingBlock = blockId;
+    const container = document.getElementById('doc-block-' + blockId);
+    if (!container) return;
+
+    const textDiv = container.querySelector('.doc-text');
+    const currentText = textDiv.classList.contains('empty-text') ? '' : textDiv.textContent;
+    const info = (blocksFillData.find(b => b.id === blockId)) || {};
+
+    container.innerHTML =
+      '<div class="doc-edit-wrap">' +
+      '<textarea class="doc-edit-textarea" id="doc-textarea-' + blockId + '">' + escapeHtml(currentText) + '</textarea>' +
+      '<div class="doc-edit-footer">' +
+      '<div class="doc-edit-chars"><span id="doc-chars-' + blockId + '">' + currentText.length + '</span> / ' +
+      (info.expected_chars || '?') + ' символів</div>' +
+      '<div class="doc-edit-actions">' +
+      '<button class="btn-doc-cancel" onclick="window._cancelDocEdit()">Скасувати</button>' +
+      '<button class="btn-doc-save" onclick="window._saveDocBlock(\'' + blockId + '\')">Зберегти</button>' +
+      '</div></div></div>';
+
+    const textarea = document.getElementById('doc-textarea-' + blockId);
+    textarea.focus();
+    textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+
+    // Live char count
+    textarea.addEventListener('input', function() {
+      const el = document.getElementById('doc-chars-' + blockId);
+      if (el) el.textContent = textarea.value.length;
+    });
+  };
+
+  window._cancelDocEdit = function() {
+    if (!docEditingBlock) return;
+    docEditingBlock = null;
+    loadDocumentView(); // Reload to restore
+  };
+
+  window._saveDocBlock = async function(blockId) {
+    if (!currentCommunity) return;
+    const textarea = document.getElementById('doc-textarea-' + blockId);
+    if (!textarea) return;
+
+    const text = textarea.value;
+    try {
+      await apiPost(
+        '/api/block/' + encodeURIComponent(currentCommunity) + '/' + encodeURIComponent(blockId),
+        { text: text }
+      );
+      docEditingBlock = null;
+      showToast('Збережено', 'success');
+      loadDocumentView(); // Reload document
+      // Also refresh sidebar stats
+      refreshStats();
+    } catch (err) {
+      showToast('Помилка збереження', 'error');
+    }
+  };
+
+  // --- Helpers ---
+  function escapeHtml(str) {
+    if (!str) return '';
+    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  // --- Init ---
+  loadCommunities();
+})();
+</script>
+
+</body>
+</html>
